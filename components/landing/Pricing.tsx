@@ -68,7 +68,7 @@ export default function Pricing() {
     const shop = prompt('Enter your Shopify store URL (e.g., yourstore.myshopify.com):')
     if (shop) {
       const cleanShop = shop.replace(/^https?:\/\//, '').replace(/\/$/, '')
-      window.location.href = `/api/auth/shopify?shop=${cleanShop}`
+      window.location.href = `https://${cleanShop}/admin/oauth/authorize?client_id=${process.env.NEXT_PUBLIC_SHOPIFY_API_KEY || 'YOUR_CLIENT_ID'}&scope=read_products,read_themes,read_script_tags,read_content,read_orders,read_analytics&redirect_uri=https://fixnocode.com/api/auth/callback`
     }
   }
 

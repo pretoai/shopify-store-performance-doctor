@@ -1,6 +1,6 @@
 // app/dashboard/layout.tsx
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -11,6 +11,7 @@ import {
   Bars3Icon,
   XMarkIcon
 } from '@heroicons/react/24/outline'
+import AuditModal from '@/components/dashboard/AuditModal'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,8 +27,34 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
   const searchParams = useSearchParams()
   const shop = searchParams.get('shop')
+
+  useEffect(() => {
+    const handleOpenAuditModal = () => {
+      setIsAuditModalOpen(true)
+    }
+
+    window.addEventListener('openAuditModal', handleOpenAuditModal)
+    
+    return () => {
+      window.removeEventListener('openAuditModal', handleOpenAuditModal)
+    }
+  }, [])
+
+  const openAuditModal = () => {
+    setIsAuditModalOpen(true)
+  }
+
+  const closeAuditModal = () => {
+    setIsAuditModalOpen(false)
+  }
+
+  const handleAuditComplete = async (results: any) => {
+    // Refresh the page to show updated data
+    window.location.reload()
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -139,12 +166,12 @@ export default function DashboardLayout({
               </h1>
             </div>
             <div className="flex items-center gap-x-4 lg:gap-x-6">
-              <Link
-                href="/audit"
+              <button
+                onClick={openAuditModal}
                 className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
               >
                 Run New Audit
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -156,6 +183,14 @@ export default function DashboardLayout({
           </div>
         </main>
       </div>
+
+      {/* Audit Modal */}
+      <AuditModal
+        isOpen={isAuditModalOpen}
+        onClose={closeAuditModal}
+        onAuditComplete={handleAuditComplete}
+        shopDomain={shop || ''}
+      />
     </div>
   )
 }

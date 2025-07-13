@@ -150,7 +150,13 @@ export default function AuditHistory({ audits, shop }: AuditHistoryProps) {
             <p className="text-gray-600 mb-4">
               Your audit history will appear here once you run your first store audit.
             </p>
-            <button className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+            <button 
+              onClick={() => {
+                // Dispatch a custom event to trigger the modal
+                window.dispatchEvent(new CustomEvent('openAuditModal'))
+              }}
+              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+            >
               Run First Audit
             </button>
           </div>

@@ -5,13 +5,11 @@ import Overview from '@/components/dashboard/Overview'
 import HealthScore from '@/components/dashboard/HealthScore'
 import QuickWins from '@/components/dashboard/QuickWins'
 import AuditHistory from '@/components/dashboard/AuditHistory'
-import AuditModal from '@/components/dashboard/AuditModal'
 
 export default function DashboardClient() {
   const [userData, setUserData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
   const searchParams = useSearchParams()
   const shop = searchParams.get('shop')
 
@@ -34,19 +32,6 @@ export default function DashboardClient() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleAuditComplete = async (results: any) => {
-    await fetchUserData()
-    alert(`Audit completed! Health Score: ${results.health_score}/100, Issues Found: ${results.issues_found}`)
-  }
-
-  const openAuditModal = () => {
-    setIsAuditModalOpen(true)
-  }
-
-  const closeAuditModal = () => {
-    setIsAuditModalOpen(false)
   }
 
   if (loading && !userData) {
@@ -95,7 +80,10 @@ export default function DashboardClient() {
             Run your first audit to discover hidden revenue opportunities.
           </p>
           <button
-            onClick={openAuditModal}
+            onClick={() => {
+              // Dispatch a custom event to trigger the modal
+              window.dispatchEvent(new CustomEvent('openAuditModal'))
+            }}
             className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
           >
             Run First Audit
@@ -103,14 +91,6 @@ export default function DashboardClient() {
         </div>
       )}
       <AuditHistory audits={userData.audits} shop={shop || ''} />
-      
-      {/* Audit Modal */}
-      <AuditModal
-        isOpen={isAuditModalOpen}
-        onClose={closeAuditModal}
-        onAuditComplete={handleAuditComplete}
-        shopDomain={shop || ''}
-      />
     </div>
   )
 } 
