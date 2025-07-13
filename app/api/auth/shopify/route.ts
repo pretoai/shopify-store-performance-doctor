@@ -11,16 +11,15 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Create the authorization URL
-    const authRoute = await shopify.auth.begin({
-      shop,
-      callbackPath: '/api/auth/callback',
-      isOnline: false,
-      rawRequest: request,
-      rawResponse: NextResponse,
-    })
+    // Create the authorization URL manually
+    const authUrl = `https://${shop}/admin/oauth/authorize?` + new URLSearchParams({
+      client_id: process.env.SHOPIFY_API_KEY!,
+      scope: process.env.SHOPIFY_SCOPES!,
+      redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/callback`,
+      state: 'nonce',
+    }).toString()
 
-    return NextResponse.redirect(authRoute)
+    return NextResponse.redirect(authUrl)
   } catch (error) {
     console.error('Shopify auth error:', error)
     return NextResponse.json({ error: 'Authentication failed' }, { status: 500 })
