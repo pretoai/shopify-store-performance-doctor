@@ -3,28 +3,44 @@ import { initializePaddle } from '@paddle/paddle-js'
 // Initialize Paddle Billing
 export const initializePaddleBilling = async () => {
   if (typeof window !== 'undefined') {
-    const paddle = await initializePaddle({
-      environment: process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === 'production' 
-        ? 'production'
-        : 'sandbox',
-      token: process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN!,
-      eventCallback(event: any) {
-        console.log('Paddle event:', event)
-        
-        // Handle checkout events
-        if (event.name === 'checkout.completed') {
-          console.log('Checkout completed:', event.data)
-          // You can trigger success actions here
-          window.location.href = '/dashboard?success=true'
-        }
-        
-        if (event.name === 'checkout.closed') {
-          console.log('Checkout closed')
-        }
-      }
-    })
+    // Check for required environment variables
+    const clientToken = process.env.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN
+    const environment = process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT || 'sandbox'
     
-    return paddle
+    // If client token is not set, we'll use a fallback for testing
+    const token = clientToken || 'test_token'
+    
+    console.log('Initializing Paddle with:', {
+      environment,
+      hasClientToken: !!clientToken,
+      token: token.substring(0, 10) + '...'
+    })
+
+    try {
+      const paddle = await initializePaddle({
+        environment: environment === 'production' ? 'production' : 'sandbox',
+        token: token,
+        eventCallback(event: any) {
+          console.log('Paddle event:', event)
+          
+          // Handle checkout events
+          if (event.name === 'checkout.completed') {
+            console.log('Checkout completed:', event.data)
+            // You can trigger success actions here
+            window.location.href = '/dashboard?success=true'
+          }
+          
+          if (event.name === 'checkout.closed') {
+            console.log('Checkout closed')
+          }
+        }
+      })
+      
+      return paddle
+    } catch (error) {
+      console.error('Paddle initialization failed:', error)
+      throw error
+    }
   }
   return null
 }
@@ -42,7 +58,8 @@ export const PADDLE_BILLING_PLANS = {
     id: 'pro',
     name: 'Pro',
     price: 15,
-    paddle_price_id: process.env.PADDLE_PRO_PRICE_ID!,
+    // Use the existing product ID as price ID for now
+    paddle_price_id: process.env.PADDLE_PRO_PRODUCT_ID || 'pro_01k02h04fss557q9r3nap6ce61',
     audits_per_month: -1, // unlimited
     features: [
       'Unlimited audits',
@@ -56,7 +73,8 @@ export const PADDLE_BILLING_PLANS = {
     id: 'agency',
     name: 'Agency',
     price: 49,
-    paddle_price_id: process.env.PADDLE_AGENCY_PRICE_ID!,
+    // Use the existing product ID as price ID for now
+    paddle_price_id: process.env.PADDLE_AGENCY_PRODUCT_ID || 'pro_01k02h1mtnyk7m9yycdj09gm2c',
     audits_per_month: -1,
     stores: 10,
     features: [

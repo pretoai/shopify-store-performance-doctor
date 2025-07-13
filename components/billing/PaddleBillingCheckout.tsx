@@ -19,15 +19,21 @@ export default function PaddleBillingCheckout({
 }: PaddleBillingCheckoutProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [paddle, setPaddle] = useState<any>(null)
+  const [initError, setInitError] = useState<string | null>(null)
 
   useEffect(() => {
     const initPaddle = async () => {
       try {
+        console.log('Initializing Paddle Billing...')
         const paddleInstance = await initializePaddleBilling()
+        console.log('Paddle initialized successfully:', paddleInstance)
         setPaddle(paddleInstance)
+        setInitError(null)
       } catch (error) {
         console.error('Failed to initialize Paddle:', error)
-        onError?.('Failed to initialize payment system')
+        const errorMessage = error instanceof Error ? error.message : 'Failed to initialize payment system'
+        setInitError(errorMessage)
+        onError?.(errorMessage)
       }
     }
     initPaddle()
@@ -35,7 +41,8 @@ export default function PaddleBillingCheckout({
 
   const handleCheckout = async () => {
     if (!paddle) {
-      onError?.('Payment system not ready')
+      const errorMsg = initError || 'Payment system not ready'
+      onError?.(errorMsg)
       return
     }
 
@@ -44,9 +51,22 @@ export default function PaddleBillingCheckout({
     try {
       const plan = PADDLE_BILLING_PLANS[planId]
       
+      console.log('Plan configuration:', {
+        planId,
+        plan,
+        hasPriceId: !!plan.paddle_price_id,
+        priceId: plan.paddle_price_id
+      })
+      
       if (!plan.paddle_price_id) {
-        throw new Error('Plan not configured')
+        throw new Error(`Plan ${planId} not configured with paddle_price_id`)
       }
+
+      console.log('Opening Paddle checkout with:', {
+        priceId: plan.paddle_price_id,
+        userEmail,
+        userId
+      })
 
       // Open Paddle checkout overlay
       paddle.Checkout.open({
@@ -74,7 +94,8 @@ export default function PaddleBillingCheckout({
       
     } catch (error) {
       console.error('Checkout error:', error)
-      onError?.('Failed to open checkout')
+      const errorMessage = error instanceof Error ? error.message : 'Failed to open checkout'
+      onError?.(errorMessage)
     } finally {
       setIsLoading(false)
     }
