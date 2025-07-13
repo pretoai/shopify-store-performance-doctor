@@ -1,27 +1,26 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
 import Overview from '@/components/dashboard/Overview'
 import HealthScore from '@/components/dashboard/HealthScore'
 import QuickWins from '@/components/dashboard/QuickWins'
 import AuditHistory from '@/components/dashboard/AuditHistory'
 import BillingStatus from '@/components/dashboard/BillingStatus'
 import AuditButton from '@/components/dashboard/AuditButton'
+import { useShop } from '@/lib/hooks/useShop'
 
 export default function DashboardClient() {
   const [userData, setUserData] = useState<any>(null)
   const [auditCheck, setAuditCheck] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const searchParams = useSearchParams()
-  const shop = searchParams.get('shop')
+  const { shop, loading: shopLoading } = useShop()
 
   useEffect(() => {
-    if (shop) {
+    if (shop && !shopLoading) {
       fetchUserData()
       fetchAuditCheck()
     }
-  }, [shop])
+  }, [shop, shopLoading])
 
   const fetchUserData = async () => {
     try {
@@ -50,7 +49,7 @@ export default function DashboardClient() {
     }
   }
 
-  if (loading && !userData) {
+  if (shopLoading || (loading && !userData)) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-indigo-600"></div>

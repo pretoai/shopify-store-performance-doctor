@@ -21,6 +21,9 @@ export default function Footer() {
           <Link href="/terms" className="text-gray-400 hover:text-gray-300">
             Terms
           </Link>
+          <Link href="/refund" className="text-gray-400 hover:text-gray-300">
+            Refund
+          </Link>
         </div>
         <div className="mt-8 md:order-1 md:mt-0">
           <div className="flex items-center justify-center md:justify-start">

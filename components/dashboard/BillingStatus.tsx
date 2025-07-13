@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { CreditCardIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
+import { useShop } from '@/lib/hooks/useShop'
 
 interface BillingStatusProps {
   user: {
@@ -16,17 +17,17 @@ interface BillingStatusProps {
 
 export default function BillingStatus({ user, auditUsage }: BillingStatusProps) {
   const [isUpgrading, setIsUpgrading] = useState(false)
+  const { shop } = useShop()
   const isProUser = user.subscription_status === 'pro'
   const isLimitReached = auditUsage.auditsUsed >= auditUsage.auditsLimit && !isProUser
 
   const handleUpgrade = async () => {
     setIsUpgrading(true)
     try {
-      const response = await fetch('/api/billing/create-checkout', {
+      const response = await fetch(`/api/billing/create-checkout?shop=${shop}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          user_id: user.id,
           plan_id: 'pro' 
         })
       })

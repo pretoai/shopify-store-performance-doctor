@@ -1,6 +1,5 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { 
   UserIcon,
   BellIcon,
@@ -8,18 +7,14 @@ import {
   CreditCardIcon,
   TrashIcon
 } from '@heroicons/react/24/outline'
+import { useShop } from '@/lib/hooks/useShop'
 
-interface SettingsContentProps {
-  shop?: string
-}
-
-export default function SettingsContent({ shop: propShop }: SettingsContentProps) {
+export default function SettingsContent() {
   const [userData, setUserData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const searchParams = useSearchParams()
-  const shop = propShop || searchParams.get('shop')
+  const { shop, loading: shopLoading } = useShop()
 
   const [settings, setSettings] = useState({
     email_notifications: true,
@@ -30,14 +25,14 @@ export default function SettingsContent({ shop: propShop }: SettingsContentProps
 
   useEffect(() => {
     console.log('SettingsContent: shop parameter:', shop)
-    if (shop) {
+    if (shop && !shopLoading) {
       fetchUserData()
-    } else {
+    } else if (!shopLoading) {
       console.log('SettingsContent: No shop parameter, setting loading to false')
       setLoading(false)
       setError('No shop parameter provided')
     }
-  }, [shop])
+  }, [shop, shopLoading])
 
   const fetchUserData = async () => {
     try {

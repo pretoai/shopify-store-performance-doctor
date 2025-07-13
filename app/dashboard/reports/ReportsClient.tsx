@@ -1,6 +1,5 @@
 'use client';
 import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   CalendarIcon,
@@ -9,19 +8,19 @@ import {
   CurrencyDollarIcon,
   EyeIcon
 } from '@heroicons/react/24/outline';
+import { useShop } from '@/lib/hooks/useShop';
 
 function ReportsContent() {
   const [audits, setAudits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const searchParams = useSearchParams();
-  const shop = searchParams.get('shop');
+  const { shop, loading: shopLoading } = useShop();
 
   useEffect(() => {
-    if (shop) {
+    if (shop && !shopLoading) {
       fetchAudits();
     }
-  }, [shop]);
+  }, [shop, shopLoading]);
 
   const fetchAudits = async () => {
     try {

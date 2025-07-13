@@ -70,8 +70,8 @@ export async function GET(request: NextRequest) {
         })
     }
 
-    // Redirect to dashboard
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard?shop=${shop}`)
+    // Redirect to dashboard with shop parameter for initial localStorage setup
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard?shop=${shop}&auth=success`)
   } catch (error) {
     console.error('Shopify callback error:', error)
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}?error=auth_failed`)

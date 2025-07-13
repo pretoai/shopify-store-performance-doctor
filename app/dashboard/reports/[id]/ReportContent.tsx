@@ -1,6 +1,5 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { 
   ArrowLeftIcon,
@@ -12,6 +11,7 @@ import {
   CheckCircleIcon
 } from '@heroicons/react/24/outline'
 import RevenueBreakdown from '@/components/audit/RevenueBreakdown'
+import { useShop } from '@/lib/hooks/useShop'
 
 interface ReportContentProps {
   id: string
@@ -56,8 +56,7 @@ export default function ReportContent({ id }: ReportContentProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [expandedIssue, setExpandedIssue] = useState<string | null>(null)
-  const searchParams = useSearchParams()
-  const shop = searchParams.get('shop')
+  const { shop } = useShop()
 
   useEffect(() => {
     fetchReportData()
@@ -159,7 +158,7 @@ export default function ReportContent({ id }: ReportContentProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <Link
-              href={`/dashboard/reports?shop=${shop}`}
+              href="/dashboard/reports"
               className="inline-flex items-center text-sm text-gray-500 hover:text-gray-700"
             >
               <ArrowLeftIcon className="h-4 w-4 mr-1" />

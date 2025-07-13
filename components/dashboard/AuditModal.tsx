@@ -77,14 +77,13 @@ export default function AuditModal({ isOpen, onClose, onAuditComplete, shopDomai
 
     try {
       const auditData = {
-        shop_domain: shopDomain,
         audit_type: auditType,
         pages: auditType === 'specific' 
           ? pages.filter(p => p.enabled && p.url.trim())
           : undefined
       }
 
-      const response = await fetch('/api/audit/run', {
+      const response = await fetch(`/api/audit/run?shop=${shopDomain}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

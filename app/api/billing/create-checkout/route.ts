@@ -2,13 +2,20 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createCheckoutSession, PRICING_PLANS } from '@/lib/stripe'
 import { supabaseAdmin } from '@/lib/supabase'
 import { createStripeCustomer } from '@/lib/stripe'
+import { getShopFromRequest, validateShop } from '@/lib/api-utils'
 
 export async function POST(request: NextRequest) {
   try {
-    const { user_id, plan_id } = await request.json()
+    const { plan_id } = await request.json()
+    const shop = getShopFromRequest(request)
+    const validation = validateShop(shop)
 
-    if (!user_id || !plan_id || plan_id === 'free') {
-      return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    if (!validation.isValid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 })
+    }
+
+    if (!plan_id || plan_id === 'free') {
+      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
 
     const plan = PRICING_PLANS[plan_id as keyof typeof PRICING_PLANS]
@@ -16,11 +23,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
 
-    // Get user
+    // Get user by shop domain
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
       .select('*')
-      .eq('id', user_id)
+      .eq('shopify_shop_domain', shop)
       .single()
 
     if (userError || !user) {

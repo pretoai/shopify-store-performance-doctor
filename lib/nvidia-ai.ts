@@ -37,7 +37,7 @@ interface NvidiaResponse {
             'Accept': 'application/json'
           },
           body: JSON.stringify({
-            model: "deepseek/deepseek-r1",  // Upgraded model
+            model: "qwen/qwen2.5-7b-instruct",  // Qwen instruct model
             messages: [
               {
                 role: 'system',

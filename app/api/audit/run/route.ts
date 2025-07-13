@@ -2,17 +2,35 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { AuditEngine } from '@/lib/audit-engine'
 import { checkAuditLimit, incrementAuditUsage } from '@/lib/billing'
+import { getShopFromRequest, validateShop } from '@/lib/api-utils'
 
 export async function POST(request: NextRequest) {
   try {
-    const { shop_domain, user_id } = await request.json()
+    const auditData = await request.json()
+    const shop = getShopFromRequest(request)
+    const validation = validateShop(shop)
 
-    if (!shop_domain || !user_id) {
-      return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 })
+    if (!validation.isValid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 })
+    }
+
+    // Get user by shop domain
+    const { data: user, error: userError } = await supabaseAdmin
+      .from('users')
+      .select('*')
+      .eq('shopify_shop_domain', shop)
+      .single()
+
+    if (userError || !user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+    }
+
+    if (!user.shopify_access_token) {
+      return NextResponse.json({ error: 'User not authenticated' }, { status: 401 })
     }
 
     // Check audit limits
-    const auditCheck = await checkAuditLimit(user_id)
+    const auditCheck = await checkAuditLimit(user.id)
     
     if (!auditCheck.canRunAudit) {
       return NextResponse.json({ 
@@ -22,21 +40,10 @@ export async function POST(request: NextRequest) {
       }, { status: 403 })
     }
 
-    // Get user and access token
-    const { data: user } = await supabaseAdmin
-      .from('users')
-      .select('*')
-      .eq('id', user_id)
-      .single()
-
-    if (!user || !user.shopify_access_token) {
-      return NextResponse.json({ error: 'User not found or not authenticated' }, { status: 404 })
-    }
-
     const startTime = Date.now()
 
     // Run the audit
-    const auditEngine = new AuditEngine(shop_domain, user.shopify_access_token)
+    const auditEngine = new AuditEngine(shop!, user.shopify_access_token)
     const auditResults = await auditEngine.runFullAudit()
 
     const completionTime = Math.round((Date.now() - startTime) / 1000)
@@ -65,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     // Increment usage for free tier users
     if (!auditCheck.isProUser) {
-      await incrementAuditUsage(user_id)
+      await incrementAuditUsage(user.id)
     }
 
     return NextResponse.json({

@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkAuditLimit } from '@/lib/billing'
 import { supabaseAdmin } from '@/lib/supabase'
+import { getShopFromRequest, validateShop } from '@/lib/api-utils'
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const shop = searchParams.get('shop')
+    const shop = getShopFromRequest(request)
+    const validation = validateShop(shop)
 
-    if (!shop) {
-      return NextResponse.json({ error: 'Shop parameter required' }, { status: 400 })
+    if (!validation.isValid) {
+      return NextResponse.json({ error: validation.error }, { status: 400 })
     }
 
     // Get user by shop domain

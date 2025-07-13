@@ -2,7 +2,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useSearchParams, usePathname } from 'next/navigation'
+import { useSearchParams, usePathname, useRouter } from 'next/navigation'
 import {
   ChartBarIcon,
   DocumentTextIcon,
@@ -12,6 +12,7 @@ import {
   XMarkIcon
 } from '@heroicons/react/24/outline'
 import AuditModal from '@/components/dashboard/AuditModal'
+import { useShop } from '@/lib/hooks/useShop'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +31,29 @@ export default function DashboardLayout({
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
   const searchParams = useSearchParams()
   const pathname = usePathname()
-  const shop = searchParams.get('shop')
+  const router = useRouter()
+  const { shop, saveShop, loading } = useShop()
+  const urlShop = searchParams.get('shop')
+  const authSuccess = searchParams.get('auth') === 'success'
+
+  // Handle shop parameter from URL and save to localStorage
+  useEffect(() => {
+    if (urlShop && authSuccess) {
+      saveShop(urlShop)
+      // Remove shop parameter from URL
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete('shop')
+      newUrl.searchParams.delete('auth')
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+  }, [urlShop, authSuccess, saveShop, router])
+
+  // Redirect to connect page if no shop is connected
+  useEffect(() => {
+    if (!loading && !shop) {
+      router.push('/connect')
+    }
+  }, [shop, loading, router])
 
   useEffect(() => {
     const handleOpenAuditModal = () => {
@@ -154,16 +177,27 @@ export default function DashboardLayout({
           {/* Store info */}
           {shop && (
             <div className="border-t border-gray-200 pt-4 pb-4">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
-                    <ChartBarIcon className="w-5 h-5 text-gray-600" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="flex-shrink-0">
+                    <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                      <ChartBarIcon className="w-5 h-5 text-gray-600" />
+                    </div>
+                  </div>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-gray-900">{shop}</p>
+                    <p className="text-xs text-gray-500">Connected Store</p>
                   </div>
                 </div>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-gray-900">{shop}</p>
-                  <p className="text-xs text-gray-500">Connected Store</p>
-                </div>
+                <button
+                  onClick={() => {
+                    localStorage.removeItem('shop')
+                    router.push('/connect')
+                  }}
+                  className="text-xs text-gray-500 hover:text-gray-700"
+                >
+                  Disconnect
+                </button>
               </div>
             </div>
           )}
