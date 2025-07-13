@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { 
   UserIcon,
   BellIcon,
@@ -12,11 +13,13 @@ interface SettingsContentProps {
   shop?: string
 }
 
-export default function SettingsContent({ shop }: SettingsContentProps) {
+export default function SettingsContent({ shop: propShop }: SettingsContentProps) {
   const [userData, setUserData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const searchParams = useSearchParams()
+  const shop = propShop || searchParams.get('shop')
 
   const [settings, setSettings] = useState({
     email_notifications: true,
@@ -26,20 +29,28 @@ export default function SettingsContent({ shop }: SettingsContentProps) {
   })
 
   useEffect(() => {
+    console.log('SettingsContent: shop parameter:', shop)
     if (shop) {
       fetchUserData()
+    } else {
+      console.log('SettingsContent: No shop parameter, setting loading to false')
+      setLoading(false)
+      setError('No shop parameter provided')
     }
   }, [shop])
 
   const fetchUserData = async () => {
     try {
+      console.log('Fetching user data for shop:', shop)
       const response = await fetch(`/api/user/profile?shop=${shop}`)
       if (!response.ok) {
         throw new Error('Failed to fetch user data')
       }
       const data = await response.json()
+      console.log('API response:', data)
       setUserData(data.user)
     } catch (err) {
+      console.error('Error fetching user data:', err)
       setError(err instanceof Error ? err.message : 'Unknown error')
     } finally {
       setLoading(false)
