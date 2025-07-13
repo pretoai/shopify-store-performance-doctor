@@ -1,7 +1,18 @@
+'use client'
+
 // components/common/Navigation.tsx
 import Link from 'next/link'
 
 export default function Navigation() {
+  const handleConnectStore = (e: React.MouseEvent) => {
+    e.preventDefault()
+    const shop = prompt('Enter your Shopify store URL (e.g., yourstore.myshopify.com):')
+    if (shop) {
+      const cleanShop = shop.replace(/^https?:\/\//, '').replace(/\/$/, '')
+      window.location.href = `/api/auth/shopify?shop=${cleanShop}`
+    }
+  }
+
   return (
     <nav className="bg-white shadow-sm border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -37,12 +48,12 @@ export default function Navigation() {
             >
               Free Audit
             </Link>
-            <Link
-              href="/api/auth/shopify"
+            <button
+              onClick={handleConnectStore}
               className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
             >
               Connect Store
-            </Link>
+            </button>
           </div>
         </div>
       </div>

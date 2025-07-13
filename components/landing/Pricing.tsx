@@ -1,3 +1,5 @@
+'use client'
+
 // components/landing/Pricing.tsx
 import { CheckIcon } from '@heroicons/react/20/solid'
 import Link from 'next/link'
@@ -61,6 +63,15 @@ const tiers = [
 ]
 
 export default function Pricing() {
+  const handleConnectStore = (e: React.MouseEvent) => {
+    e.preventDefault()
+    const shop = prompt('Enter your Shopify store URL (e.g., yourstore.myshopify.com):')
+    if (shop) {
+      const cleanShop = shop.replace(/^https?:\/\//, '').replace(/\/$/, '')
+      window.location.href = `/api/auth/shopify?shop=${cleanShop}`
+    }
+  }
+
   return (
     <div className="bg-white py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
@@ -111,12 +122,21 @@ export default function Pricing() {
                 </ul>
               </div>
               
-              <Link
-                href={tier.href}
-                className={`mt-8 block rounded-md py-2 px-3 text-center text-sm font-semibold leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${tier.buttonStyle}`}
-              >
-                {tier.buttonText}
-              </Link>
+              {tier.id === 'free' ? (
+                <Link
+                  href={tier.href}
+                  className={`mt-8 block rounded-md py-2 px-3 text-center text-sm font-semibold leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${tier.buttonStyle}`}
+                >
+                  {tier.buttonText}
+                </Link>
+              ) : (
+                <button
+                  onClick={handleConnectStore}
+                  className={`mt-8 block rounded-md py-2 px-3 text-center text-sm font-semibold leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${tier.buttonStyle}`}
+                >
+                  {tier.buttonText}
+                </button>
+              )}
             </div>
           ))}
         </div>
