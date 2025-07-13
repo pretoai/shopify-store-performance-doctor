@@ -1,41 +1,36 @@
-// app/api/audit/run/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase'
 import { AuditEngine } from '@/lib/audit-engine'
-import { nvidiaAI } from '@/lib/nvidia-ai'
+import { checkAuditLimit, incrementAuditUsage } from '@/lib/billing'
 
 export async function POST(request: NextRequest) {
   try {
-    const { shop_domain, audit_type = 'full' } = await request.json()
+    const { shop_domain, user_id } = await request.json()
 
-    if (!shop_domain) {
-      return NextResponse.json({ error: 'Shop domain required' }, { status: 400 })
+    if (!shop_domain || !user_id) {
+      return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 })
+    }
+
+    // Check audit limits
+    const auditCheck = await checkAuditLimit(user_id)
+    
+    if (!auditCheck.canRunAudit) {
+      return NextResponse.json({ 
+        error: 'Audit limit reached',
+        message: `You've used ${auditCheck.auditsUsed}/${auditCheck.auditsLimit} audits this month. Upgrade to Pro for unlimited audits.`,
+        upgrade_required: true
+      }, { status: 403 })
     }
 
     // Get user and access token
     const { data: user } = await supabaseAdmin
       .from('users')
       .select('*')
-      .eq('shopify_shop_domain', shop_domain)
+      .eq('id', user_id)
       .single()
 
     if (!user || !user.shopify_access_token) {
       return NextResponse.json({ error: 'User not found or not authenticated' }, { status: 404 })
-    }
-
-    // Check subscription limits (for free tier) - bypass for fixnocode-staging.myshopify.com
-    if (user.subscription_tier === 'free' && shop_domain !== 'fixnocode-staging.myshopify.com') {
-      const { data: recentAudits } = await supabaseAdmin
-        .from('audits')
-        .select('id')
-        .eq('user_id', user.id)
-        .gte('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
-
-      if (recentAudits && recentAudits.length >= 1) {
-        return NextResponse.json({ 
-          error: 'Free plan limit reached. You can run 1 audit per month on the free plan.' 
-        }, { status: 403 })
-      }
     }
 
     const startTime = Date.now()
@@ -46,23 +41,13 @@ export async function POST(request: NextRequest) {
 
     const completionTime = Math.round((Date.now() - startTime) / 1000)
 
-    // Generate AI analysis
-    let aiAnalysis = null
-    try {
-      aiAnalysis = await nvidiaAI.analyzeAuditResults(auditResults, user.shop_data)
-    } catch (error) {
-      console.error('AI analysis failed:', error)
-      // Continue without AI analysis - don't fail the whole audit
-    }
-
     // Save audit to database
     const { data: audit, error: auditError } = await supabaseAdmin
       .from('audits')
       .insert({
         user_id: user.id,
-        audit_type,
+        audit_type: 'full',
         audit_data: auditResults,
-        ai_analysis: aiAnalysis,
         health_score: auditResults.overall_score,
         issues_found: auditResults.issues.length,
         critical_issues: auditResults.issues.filter(i => i.severity === 'critical').length,
@@ -78,45 +63,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to save audit' }, { status: 500 })
     }
 
-    // Save individual issues
-    if (auditResults.issues.length > 0) {
-      const issuesData = auditResults.issues.map(issue => ({
-        audit_id: audit.id,
-        category: issue.category,
-        severity: issue.severity,
-        title: issue.title,
-        description: issue.description,
-        fix_instructions: issue.fix_instructions,
-        fix_code: issue.fix_code,
-        revenue_impact: issue.revenue_impact,
-        effort_level: issue.effort_level,
-        implementation_time: issue.implementation_time
-      }))
-
-      await supabaseAdmin
-        .from('audit_issues')
-        .insert(issuesData)
+    // Increment usage for free tier users
+    if (!auditCheck.isProUser) {
+      await incrementAuditUsage(user_id)
     }
 
-    // Update user's last activity
-    await supabaseAdmin
-      .from('users')
-      .update({ 
-        last_login_at: new Date().toISOString(),
-        updated_at: new Date().toISOString() 
-      })
-      .eq('id', user.id)
-
     return NextResponse.json({
-      success: true,
       audit_id: audit.id,
       health_score: auditResults.overall_score,
       issues_found: auditResults.issues.length,
-      critical_issues: auditResults.issues.filter(i => i.severity === 'critical').length,
       revenue_impact: auditResults.estimated_revenue_impact,
-      completion_time: completionTime,
-      ai_analysis: aiAnalysis,
-      recommendations: auditResults.recommendations
+      completion_time: completionTime
     })
 
   } catch (error) {

@@ -5,9 +5,12 @@ import Overview from '@/components/dashboard/Overview'
 import HealthScore from '@/components/dashboard/HealthScore'
 import QuickWins from '@/components/dashboard/QuickWins'
 import AuditHistory from '@/components/dashboard/AuditHistory'
+import BillingStatus from '@/components/dashboard/BillingStatus'
+import AuditButton from '@/components/dashboard/AuditButton'
 
 export default function DashboardClient() {
   const [userData, setUserData] = useState<any>(null)
+  const [auditCheck, setAuditCheck] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const searchParams = useSearchParams()
@@ -16,6 +19,7 @@ export default function DashboardClient() {
   useEffect(() => {
     if (shop) {
       fetchUserData()
+      fetchAuditCheck()
     }
   }, [shop])
 
@@ -31,6 +35,18 @@ export default function DashboardClient() {
       setError(err instanceof Error ? err.message : 'Unknown error')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchAuditCheck = async () => {
+    try {
+      const response = await fetch(`/api/billing/check-limit?shop=${shop}`)
+      if (response.ok) {
+        const data = await response.json()
+        setAuditCheck(data)
+      }
+    } catch (err) {
+      console.error('Failed to fetch audit check:', err)
     }
   }
 
@@ -65,12 +81,27 @@ export default function DashboardClient() {
 
   return (
     <div className="space-y-8">
+      {/* Billing Status */}
+      {auditCheck && (
+        <BillingStatus user={userData.user} auditUsage={auditCheck} />
+      )}
+
       {/* Overview Stats */}
       <Overview user={userData.user} latestAudit={userData.latest_audit} stats={userData.stats} />
+      
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <HealthScore latestAudit={userData.latest_audit} />
         <QuickWins latestAudit={userData.latest_audit} />
       </div>
+
+      {/* Audit Button */}
+      {auditCheck && (
+        <AuditButton 
+          canRunAudit={auditCheck.canRunAudit}
+          shopDomain={shop || ''}
+        />
+      )}
+
       {userData.audits.length === 0 && (
         <div className="text-center bg-indigo-50 rounded-lg p-8">
           <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -90,6 +121,7 @@ export default function DashboardClient() {
           </button>
         </div>
       )}
+      
       <AuditHistory audits={userData.audits} shop={shop || ''} />
     </div>
   )
