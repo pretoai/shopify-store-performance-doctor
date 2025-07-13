@@ -62,7 +62,6 @@ export default function PaddleTestPage() {
           plan_id: 'pro'
         },
         settings: {
-          allowDiscountCodes: true,
           displayMode: 'overlay',
           theme: 'light',
           successUrl: `${window.location.origin}/dashboard?success=true`,

@@ -68,7 +68,7 @@ export default function PaddleBillingCheckout({
         userId
       })
 
-      // Open Paddle checkout overlay
+      // Open Paddle checkout overlay with simplified settings
       paddle.Checkout.open({
         items: [
           {
@@ -84,7 +84,6 @@ export default function PaddleBillingCheckout({
           plan_id: planId
         },
         settings: {
-          allowDiscountCodes: true,
           displayMode: 'overlay',
           theme: 'light',
           successUrl: `${window.location.origin}/dashboard?success=true`,

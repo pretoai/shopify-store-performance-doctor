@@ -59,7 +59,7 @@ export const PADDLE_BILLING_PLANS = {
     name: 'Pro',
     price: 15,
     // Use the existing product ID as price ID for now
-    paddle_price_id: process.env.PADDLE_PRO_PRODUCT_ID || 'pro_01k02h04fss557q9r3nap6ce61',
+    paddle_price_id: process.env.PADDLE_PRO_PRODUCT_ID || 'pri_01k02h18x8pkvg6bnw3agrfcxb',
     audits_per_month: -1, // unlimited
     features: [
       'Unlimited audits',
