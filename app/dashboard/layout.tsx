@@ -2,6 +2,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useSearchParams, usePathname, useRouter } from 'next/navigation'
 import {
   ChartBarIcon,
@@ -143,7 +144,7 @@ export default function DashboardLayout({
       <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
         <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-white px-6">
           <div className="flex h-16 shrink-0 items-center">
-            <img src="/logo.svg" alt="Fix no code - Store Performance Doctor" className="h-10 w-auto" />
+            <Image src="/logo.svg" alt="Fix no code - Store Performance Doctor" width={40} height={40} className="h-10 w-auto" />
           </div>
           <nav className="flex flex-1 flex-col">
             <ul role="list" className="flex flex-1 flex-col gap-y-7">

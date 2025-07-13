@@ -2,6 +2,7 @@
 
 // components/common/Navigation.tsx
 import Link from 'next/link'
+import Image from 'next/image'
 
 export default function Navigation() {
   const handleConnectStore = (e: React.MouseEvent) => {
@@ -20,7 +21,7 @@ export default function Navigation() {
           {/* Logo */}
           <div className="flex items-center">
             <Link href="/" className="flex items-center">
-              <img src="/logo.svg" alt="Fix no code - Store Performance Doctor" className="h-12 w-auto" />
+              <Image src="/logo.svg" alt="Fix no code - Store Performance Doctor" width={48} height={48} className="h-12 w-auto" />
             </Link>
           </div>
 
