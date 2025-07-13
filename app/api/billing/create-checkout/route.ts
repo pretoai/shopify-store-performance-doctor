@@ -14,21 +14,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing shop or invalid plan' }, { status: 400 })
     }
 
-    // Extract shop domain from the parameter
-    const shopDomain = shop.replace('.myshopify.com', '')
-    
-    // Get user by shop domain
+    // Get user by shop domain (use full domain as stored in database)
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
       .select('*')
-      .eq('shopify_shop_domain', shopDomain)
+      .eq('shopify_shop_domain', shop)
       .single()
 
     if (userError || !user) {
       console.error('User lookup error:', userError)
       return NextResponse.json({ 
         error: 'Store not found',
-        details: `No user found for shop: ${shopDomain}`
+        details: `No user found for shop: ${shop}`
       }, { status: 404 })
     }
 
@@ -60,6 +57,7 @@ async function createPaddleCheckout(user: any, planId: string) {
   const apiKey = process.env.PADDLE_API_KEY
   
   if (!vendorId || !apiKey) {
+    console.error('Paddle credentials missing:', { vendorId: !!vendorId, apiKey: !!apiKey })
     throw new Error('Paddle credentials not configured')
   }
 
@@ -71,46 +69,83 @@ async function createPaddleCheckout(user: any, planId: string) {
     ? 'https://vendors.paddle.com/api'
     : 'https://sandbox-vendors.paddle.com/api'
 
-  console.log('Creating Paddle checkout for:', {
-    userId: user.id,
-    email: user.email,
-    planId
+  console.log('Creating Paddle pay link with:', {
+    vendorId,
+    productId: testProductId,
+    customerEmail: user.email,
+    baseUrl
   })
 
   // For testing, return a mock URL until Paddle is fully set up
   if (!process.env.PADDLE_PRO_PRODUCT_ID) {
+    console.log('Using test checkout URL (PADDLE_PRO_PRODUCT_ID not configured)')
+    return `https://checkout.paddle.com/checkout?vendor=${vendorId}&product=${testProductId}&email=${user.email}&test=true`
+  }
+
+  // Check if we have proper Paddle credentials before making API call
+  if (!vendorId || !apiKey || vendorId === 'test' || apiKey === 'test') {
+    console.log('Using test checkout URL (Paddle credentials not properly configured)')
+    return `https://checkout.paddle.com/checkout?vendor=${vendorId}&product=${testProductId}&email=${user.email}&test=true`
+  }
+
+  // In development, use test URL if environment is not production
+  if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT !== 'production') {
+    console.log('Using test checkout URL (development environment)')
     return `https://checkout.paddle.com/checkout?vendor=${vendorId}&product=${testProductId}&email=${user.email}&test=true`
   }
 
   // Real Paddle API call
+  const requestBody = {
+    vendor_id: parseInt(vendorId),
+    vendor_auth_code: apiKey,
+    product_id: parseInt(testProductId),
+    customer_email: user.email || 'customer@fixnocode.com',
+    customer_name: user.shop_name || 'Store Owner',
+    prices: ['USD:15.00'],
+    recurring_prices: ['USD:15.00'],
+    trial_days: 0,
+    custom_data: JSON.stringify({
+      user_id: user.id,
+      plan_id: planId,
+      shop_domain: user.shopify_shop_domain
+    }),
+    return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?success=true`,
+    webhook_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/billing/paddle-webhook`
+  }
+  
+  console.log('Paddle API request:', requestBody)
+  
   const response = await fetch(`${baseUrl}/2.0/product/generate_pay_link`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      vendor_id: parseInt(vendorId),
-      vendor_auth_code: apiKey,
-      product_id: parseInt(testProductId),
-      customer_email: user.email || 'customer@fixnocode.com',
-      customer_name: user.shop_name || 'Store Owner',
-      prices: ['USD:15.00'],
-      recurring_prices: ['USD:15.00'],
-      custom_data: JSON.stringify({
-        user_id: user.id,
-        plan_id: planId,
-        shop_domain: user.shopify_shop_domain
-      }),
-      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?success=true`
-    })
+    body: JSON.stringify(requestBody)
   })
 
   if (!response.ok) {
     const errorText = await response.text()
-    console.error('Paddle API error:', errorText)
-    throw new Error(`Paddle API failed: ${errorText}`)
+    console.error('Paddle API error:', response.status, errorText)
+    
+    // Provide more helpful error messages
+    if (response.status === 401) {
+      throw new Error('Paddle API authentication failed. Please check your API credentials.')
+    } else if (response.status === 403) {
+      throw new Error('Paddle API access denied. Please check your API permissions.')
+    } else if (response.status === 404) {
+      throw new Error('Paddle product not found. Please check your product ID configuration.')
+    } else {
+      throw new Error(`Paddle API error (${response.status}): ${errorText}`)
+    }
   }
 
   const data = await response.json()
+  console.log('Paddle API response:', data)
+
+  if (!data.success || !data.response?.url) {
+    console.error('Paddle API failed:', data)
+    throw new Error(`Paddle API failed: ${data.error?.message || 'Unknown error'}`)
+  }
+
   return data.response.url
 }
