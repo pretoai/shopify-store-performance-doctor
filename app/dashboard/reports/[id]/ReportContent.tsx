@@ -16,6 +16,28 @@ interface ReportContentProps {
   id: string
 }
 
+// Utility function to parse AI analysis into sections
+function parseAIAnalysis(analysis: string) {
+  // Simple regex-based parsing for known section headers
+  const execSummaryMatch = analysis.match(/\*\*Executive Summary:.*?\*\*([\s\S]*?)(?=\*\*Top 3 Priority Issues|\*\*|$)/);
+  const topIssuesMatch = analysis.match(/\*\*Top 3 Priority Issues:.*?\*\*([\s\S]*?)(?=\*\*Quick Wins|\*\*|$)/);
+  const quickWinsMatch = analysis.match(/\*\*Quick Wins.*?\*\*([\s\S]*?)(?=\*\*Implementation Timeline|\*\*|$)/);
+  const timelineMatch = analysis.match(/\*\*Implementation Timeline:.*?\*\*([\s\S]*)/);
+
+  // Helper to extract bullet points
+  const extractBullets = (text: string | undefined) => {
+    if (!text) return [];
+    return text.split(/\n\s*\d+\.|\n\s*\*|\n\s*-/).map(s => s.trim()).filter(Boolean);
+  };
+
+  return {
+    executiveSummary: execSummaryMatch ? execSummaryMatch[1].trim() : '',
+    topIssues: extractBullets(topIssuesMatch ? topIssuesMatch[1] : ''),
+    quickWins: extractBullets(quickWinsMatch ? quickWinsMatch[1] : ''),
+    timeline: extractBullets(timelineMatch ? timelineMatch[1] : ''),
+  };
+}
+
 export default function ReportContent({ id }: ReportContentProps) {
   const [reportData, setReportData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -320,20 +342,82 @@ export default function ReportContent({ id }: ReportContentProps) {
       </div>
 
       {/* AI Analysis */}
-      {audit.ai_analysis && (
-        <div className="bg-white shadow rounded-lg">
-          <div className="px-6 py-5 border-b border-gray-200">
-            <h3 className="text-lg font-medium text-gray-900">AI Analysis & Recommendations</h3>
-          </div>
-          <div className="px-6 py-5">
-            <div className="prose max-w-none">
-              <div className="whitespace-pre-wrap text-gray-700">
-                {audit.ai_analysis}
+      {audit.ai_analysis && (() => {
+        const {
+          executiveSummary,
+          topIssues,
+          quickWins,
+          timeline
+        } = parseAIAnalysis(audit.ai_analysis);
+        return (
+          <div className="space-y-6">
+            {/* Executive Summary */}
+            {executiveSummary && (
+              <div className="bg-blue-50 border-l-4 border-blue-400 p-5 rounded-lg shadow flex items-start">
+                <span className="mr-3 mt-1 text-blue-400">
+                  <ChartBarIcon className="h-6 w-6" />
+                </span>
+                <div>
+                  <h4 className="font-semibold text-blue-800 mb-1">Executive Summary</h4>
+                  <p className="text-gray-700 whitespace-pre-line">{executiveSummary}</p>
+                </div>
               </div>
+            )}
+            {/* Top 3 Priority Issues */}
+            {topIssues.length > 0 && (
+              <div className="bg-yellow-50 border-l-4 border-yellow-400 p-5 rounded-lg shadow">
+                <div className="flex items-center mb-2">
+                  <ExclamationTriangleIcon className="h-5 w-5 text-yellow-400 mr-2" />
+                  <h4 className="font-semibold text-yellow-800">Top 3 Priority Issues</h4>
+                </div>
+                <ol className="list-decimal ml-6 space-y-2">
+                  {topIssues.map((issue, idx) => (
+                    <li key={idx} className="bg-white rounded p-3 shadow-sm border border-yellow-100">
+                      <span className="text-gray-800">{issue}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {/* Quick Wins */}
+            {quickWins.length > 0 && (
+              <div className="bg-green-50 border-l-4 border-green-400 p-5 rounded-lg shadow">
+                <div className="flex items-center mb-2">
+                  <CheckCircleIcon className="h-5 w-5 text-green-400 mr-2" />
+                  <h4 className="font-semibold text-green-800">Quick Wins (under 30 minutes)</h4>
+                </div>
+                <ul className="list-disc ml-6 space-y-1">
+                  {quickWins.map((win, idx) => (
+                    <li key={idx} className="flex items-center">
+                      <input type="checkbox" className="mr-2" disabled />
+                      <span className="text-gray-800">{win}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {/* Implementation Timeline */}
+            {timeline.length > 0 && (
+              <div className="bg-indigo-50 border-l-4 border-indigo-400 p-5 rounded-lg shadow">
+                <div className="flex items-center mb-2">
+                  <ClockIcon className="h-5 w-5 text-indigo-400 mr-2" />
+                  <h4 className="font-semibold text-indigo-800">Implementation Timeline</h4>
+                </div>
+                <ol className="list-decimal ml-6 space-y-1">
+                  {timeline.map((step, idx) => (
+                    <li key={idx} className="text-gray-800">{step}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {/* Motivational Footer */}
+            <div className="bg-green-100 border-l-4 border-green-500 p-4 rounded flex items-center mt-2">
+              <CurrencyDollarIcon className="h-6 w-6 text-green-600 mr-2" />
+              <span className="text-green-900 font-medium">Completing these steps could boost your revenue by <span className="font-bold">${summary.revenue_impact}/month</span>!</span>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   )
 } 
