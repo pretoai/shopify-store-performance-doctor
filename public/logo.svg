@@ -43,7 +43,7 @@
   <!-- Text -->
   <g transform="translate(85, 15)">
     <!-- Main Title -->
-    <text x="0" y="25" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="#1F2937">
+    <text x="0" y="25" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700" fill="#1F2937">
       Fix No Code
     </text>
     <text x="0" y="50" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700" fill="url(#gradient1)">
@@ -51,8 +51,8 @@
     </text>
     
     <!-- Tagline -->
-    <text x="220" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#6B7280">
+    <!-- <text x="220" y="35" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#6B7280">
       Find Hidden Revenue
-    </text>
+    </text> -->
   </g>
 </svg>
