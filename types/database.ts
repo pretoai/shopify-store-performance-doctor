@@ -46,6 +46,53 @@ export interface Database {
             updated_at?: string
           }
         }
+        contacts: {
+          Row: {
+            id: string
+            name: string
+            email: string
+            company: string | null
+            phone: string | null
+            message: string
+            stores: string | null
+            budget: string | null
+            plan: string
+            source: string
+            status: string
+            created_at: string
+            updated_at: string
+          }
+          Insert: {
+            id?: string
+            name: string
+            email: string
+            company?: string | null
+            phone?: string | null
+            message: string
+            stores?: string | null
+            budget?: string | null
+            plan: string
+            source: string
+            status?: string
+            created_at?: string
+            updated_at?: string
+          }
+          Update: {
+            id?: string
+            name?: string
+            email?: string
+            company?: string | null
+            phone?: string | null
+            message?: string
+            stores?: string | null
+            budget?: string | null
+            plan?: string
+            source?: string
+            status?: string
+            created_at?: string
+            updated_at?: string
+          }
+        }
         audits: {
           Row: {
             id: string

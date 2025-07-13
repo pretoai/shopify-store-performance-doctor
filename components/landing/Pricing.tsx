@@ -3,6 +3,8 @@
 // components/landing/Pricing.tsx
 import { CheckIcon } from '@heroicons/react/20/solid'
 import Link from 'next/link'
+import { useState } from 'react'
+import ContactModal from '@/components/common/ContactModal'
 
 const tiers = [
   {
@@ -63,6 +65,8 @@ const tiers = [
 ]
 
 export default function Pricing() {
+  const [showContactModal, setShowContactModal] = useState(false)
+
   const handleConnectStore = (e: React.MouseEvent) => {
     e.preventDefault()
     const shop = prompt('Enter your Shopify store URL (e.g., yourstore.myshopify.com):')
@@ -70,6 +74,11 @@ export default function Pricing() {
       const cleanShop = shop.replace(/^https?:\/\//, '').replace(/\/$/, '')
       window.location.href = `https://${cleanShop}/admin/oauth/authorize?client_id=${process.env.NEXT_PUBLIC_SHOPIFY_API_KEY || 'YOUR_CLIENT_ID'}&scope=read_products,read_themes,read_script_tags,read_content,read_orders,read_analytics&redirect_uri=https://fixnocode.com/api/auth/callback`
     }
+  }
+
+  const handleAgencyClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    setShowContactModal(true)
   }
 
   return (
@@ -129,6 +138,13 @@ export default function Pricing() {
                 >
                   {tier.buttonText}
                 </Link>
+              ) : tier.id === 'agency' ? (
+                <button
+                  onClick={handleAgencyClick}
+                  className={`mt-8 block rounded-md py-2 px-3 text-center text-sm font-semibold leading-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${tier.buttonStyle}`}
+                >
+                  {tier.buttonText}
+                </button>
               ) : (
                 <button
                   onClick={handleConnectStore}
@@ -152,6 +168,12 @@ export default function Pricing() {
           </p>
         </div>
       </div>
+
+      {/* Contact Modal */}
+      <ContactModal 
+        isOpen={showContactModal} 
+        onClose={() => setShowContactModal(false)} 
+      />
     </div>
   )
 }
