@@ -1,78 +1,83 @@
+// app/api/billing/paddle-webhook/route.ts (Updated for Paddle Billing)
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyPaddleWebhook, parsePaddleWebhook } from '@/lib/hooks/paddle-webhook'
 import { supabaseAdmin } from '@/lib/supabase'
+import crypto from 'crypto'
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.text()
-    const signature = request.headers.get('paddle-signature') || ''
-    
-    // Parse webhook data
-    const webhookData = parsePaddleWebhook(body)
-    
-    // Verify webhook (optional but recommended)
-    // if (!verifyPaddleWebhook(webhookData, signature)) {
-    //   return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
-    // }
+    const signature = request.headers.get('paddle-signature')
 
-    const alertName = webhookData.alert_name
+    // Verify webhook signature
+    if (!verifyWebhookSignature(body, signature)) {
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
+    }
 
-    switch (alertName) {
-      case 'subscription_created':
-        await handleSubscriptionCreated(webhookData)
+    const event = JSON.parse(body)
+    console.log('Paddle webhook event:', event.event_type)
+
+    switch (event.event_type) {
+      case 'subscription.created':
+        await handleSubscriptionCreated(event.data)
         break
-      case 'subscription_updated':
-        await handleSubscriptionUpdated(webhookData)
+      case 'subscription.updated':
+        await handleSubscriptionUpdated(event.data)
         break
-      case 'subscription_cancelled':
-        await handleSubscriptionCancelled(webhookData)
+      case 'subscription.canceled':
+        await handleSubscriptionCanceled(event.data)
         break
-      case 'subscription_payment_succeeded':
-        await handlePaymentSucceeded(webhookData)
-        break
-      case 'subscription_payment_failed':
-        await handlePaymentFailed(webhookData)
+      case 'transaction.completed':
+        await handleTransactionCompleted(event.data)
         break
     }
 
     return NextResponse.json({ received: true })
   } catch (error) {
-    console.error('Paddle webhook error:', error)
-    return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 })
+    console.error('Webhook error:', error)
+    return NextResponse.json({ error: 'Webhook failed' }, { status: 500 })
   }
 }
 
+function verifyWebhookSignature(body: string, signature: string | null): boolean {
+  if (!signature) return false
+  
+  const secret = process.env.PADDLE_WEBHOOK_SECRET!
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(body)
+    .digest('hex')
+  
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expectedSignature)
+  )
+}
+
 async function handleSubscriptionCreated(data: any) {
-  const customData = JSON.parse(data.passthrough || '{}')
-  const userId = customData.user_id
-  const planId = customData.plan_id
+  const customData = data.custom_data
+  if (!customData?.user_id) return
 
-  if (!userId) {
-    console.error('No user_id in webhook data')
-    return
-  }
-
-  // Update user subscription status
+  // Update user subscription
   await supabaseAdmin
     .from('users')
-    .update({ 
-      subscription_status: planId,
-      current_period_end: new Date(data.next_bill_date).toISOString(),
-      paddle_customer_id: data.user_id
+    .update({
+      subscription_status: customData.plan_id,
+      current_period_end: data.next_billed_at,
+      paddle_customer_id: data.customer_id
     })
-    .eq('id', userId)
+    .eq('id', customData.user_id)
 
   // Create subscription record
   await supabaseAdmin
     .from('subscriptions')
     .insert({
-      user_id: userId,
-      paddle_subscription_id: data.subscription_id,
-      paddle_customer_id: data.user_id,
-      status: 'active',
-      plan_id: planId,
-      current_period_start: new Date().toISOString(),
-      current_period_end: new Date(data.next_bill_date).toISOString(),
+      user_id: customData.user_id,
+      paddle_subscription_id: data.id,
+      paddle_customer_id: data.customer_id,
+      status: data.status,
+      plan_id: customData.plan_id,
+      current_period_start: data.current_billing_period.starts_at,
+      current_period_end: data.current_billing_period.ends_at,
       cancel_at_period_end: false
     })
 }
@@ -82,57 +87,34 @@ async function handleSubscriptionUpdated(data: any) {
     .from('subscriptions')
     .update({
       status: data.status,
-      current_period_end: new Date(data.next_bill_date).toISOString(),
-      cancel_at_period_end: data.cancel_url ? true : false,
+      current_period_start: data.current_billing_period?.starts_at,
+      current_period_end: data.current_billing_period?.ends_at,
       updated_at: new Date().toISOString()
     })
-    .eq('paddle_subscription_id', data.subscription_id)
+    .eq('paddle_subscription_id', data.id)
 }
 
-async function handleSubscriptionCancelled(data: any) {
+async function handleSubscriptionCanceled(data: any) {
   const { data: sub } = await supabaseAdmin
     .from('subscriptions')
     .select('user_id')
-    .eq('paddle_subscription_id', data.subscription_id)
+    .eq('paddle_subscription_id', data.id)
     .single()
 
   if (sub) {
-    // Downgrade user to free tier
     await supabaseAdmin
       .from('users')
       .update({ subscription_status: 'free' })
       .eq('id', sub.user_id)
 
-    // Update subscription status
     await supabaseAdmin
       .from('subscriptions')
-      .update({
-        status: 'cancelled',
-        updated_at: new Date().toISOString()
-      })
-      .eq('paddle_subscription_id', data.subscription_id)
+      .update({ status: 'canceled' })
+      .eq('paddle_subscription_id', data.id)
   }
 }
 
-async function handlePaymentSucceeded(data: any) {
-  // Update subscription status to active
-  await supabaseAdmin
-    .from('subscriptions')
-    .update({
-      status: 'active',
-      current_period_end: new Date(data.next_bill_date).toISOString(),
-      updated_at: new Date().toISOString()
-    })
-    .eq('paddle_subscription_id', data.subscription_id)
-}
-
-async function handlePaymentFailed(data: any) {
-  // Update subscription status
-  await supabaseAdmin
-    .from('subscriptions')
-    .update({
-      status: 'past_due',
-      updated_at: new Date().toISOString()
-    })
-    .eq('paddle_subscription_id', data.subscription_id)
+async function handleTransactionCompleted(data: any) {
+  // Handle successful payments
+  console.log('Payment completed:', data.id)
 }

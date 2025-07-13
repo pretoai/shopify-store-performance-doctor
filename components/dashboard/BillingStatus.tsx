@@ -2,12 +2,14 @@
 import { useState } from 'react'
 import { CreditCardIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import { useShop } from '@/lib/hooks/useShop'
+import PaddleBillingCheckout from '@/components/billing/PaddleBillingCheckout'
 
 interface BillingStatusProps {
   user: {
     id: string
     subscription_status: string
     current_period_end?: string
+    email?: string
   }
   auditUsage: {
     auditsUsed: number
@@ -16,31 +18,18 @@ interface BillingStatusProps {
 }
 
 export default function BillingStatus({ user, auditUsage }: BillingStatusProps) {
-  const [isUpgrading, setIsUpgrading] = useState(false)
   const { shop } = useShop()
   const isProUser = user.subscription_status === 'pro'
   const isLimitReached = auditUsage.auditsUsed >= auditUsage.auditsLimit && !isProUser
 
-  const handleUpgrade = async () => {
-    setIsUpgrading(true)
-    try {
-      const response = await fetch(`/api/billing/create-checkout?shop=${shop}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          plan_id: 'pro' 
-        })
-      })
+  const handleUpgradeSuccess = () => {
+    // Refresh the page to show updated subscription status
+    window.location.reload()
+  }
 
-      const data = await response.json()
-      if (data.checkout_url) {
-        window.location.href = data.checkout_url
-      }
-    } catch (error) {
-      console.error('Upgrade error:', error)
-    } finally {
-      setIsUpgrading(false)
-    }
+  const handleUpgradeError = (error: string) => {
+    console.error('Upgrade failed:', error)
+    // You could show a toast notification here
   }
 
   if (isProUser) {
@@ -73,13 +62,13 @@ export default function BillingStatus({ user, auditUsage }: BillingStatusProps) 
             </p>
           </div>
         </div>
-        <button
-          onClick={handleUpgrade}
-          disabled={isUpgrading}
-          className="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {isUpgrading ? 'Processing...' : 'Upgrade to Pro'}
-        </button>
+        <PaddleBillingCheckout
+          userId={user.id}
+          userEmail={user.email || 'customer@fixnocode.com'}
+          planId="pro"
+          onSuccess={handleUpgradeSuccess}
+          onError={handleUpgradeError}
+        />
       </div>
     </div>
   )
