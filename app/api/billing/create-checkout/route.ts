@@ -65,34 +65,32 @@ async function createPaddleCheckout(user: any, planId: string) {
   // You'll replace this with actual Paddle product IDs once set up
   const testProductId = process.env.PADDLE_PRO_PRODUCT_ID || '12345'
   
-  const baseUrl = process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === 'production'
-    ? 'https://vendors.paddle.com/api'
-    : 'https://sandbox-vendors.paddle.com/api'
-
   console.log('Creating Paddle pay link with:', {
     vendorId,
     productId: testProductId,
     customerEmail: user.email,
-    baseUrl
+    environment: process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT || 'not set'
   })
 
-  // For testing, return a mock URL until Paddle is fully set up
-  if (!process.env.PADDLE_PRO_PRODUCT_ID) {
-    console.log('Using test checkout URL (PADDLE_PRO_PRODUCT_ID not configured)')
+  // Check multiple conditions for using fallback URL
+  const shouldUseFallback = 
+    !process.env.PADDLE_PRO_PRODUCT_ID ||
+    !vendorId || 
+    !apiKey || 
+    vendorId === 'test' || 
+    apiKey === 'test' ||
+    process.env.NODE_ENV !== 'production' ||
+    process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT !== 'production'
+
+  if (shouldUseFallback) {
+    console.log('Using test checkout URL (fallback conditions met)')
     return `https://checkout.paddle.com/checkout?vendor=${vendorId}&product=${testProductId}&email=${user.email}&test=true`
   }
 
-  // Check if we have proper Paddle credentials before making API call
-  if (!vendorId || !apiKey || vendorId === 'test' || apiKey === 'test') {
-    console.log('Using test checkout URL (Paddle credentials not properly configured)')
-    return `https://checkout.paddle.com/checkout?vendor=${vendorId}&product=${testProductId}&email=${user.email}&test=true`
-  }
-
-  // In development, use test URL if environment is not production
-  if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT !== 'production') {
-    console.log('Using test checkout URL (development environment)')
-    return `https://checkout.paddle.com/checkout?vendor=${vendorId}&product=${testProductId}&email=${user.email}&test=true`
-  }
+  // Only proceed with real API call if we have proper production credentials
+  const baseUrl = process.env.NEXT_PUBLIC_PADDLE_ENVIRONMENT === 'production'
+    ? 'https://vendors.paddle.com/api'
+    : 'https://sandbox-vendors.paddle.com/api'
 
   // Real Paddle API call
   const requestBody = {
