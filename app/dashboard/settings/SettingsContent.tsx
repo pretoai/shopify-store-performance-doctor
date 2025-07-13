@@ -289,8 +289,8 @@ export default function SettingsContent({ shop: propShop }: SettingsContentProps
         </div>
       </div>
 
-      {/* Billing (if not free) */}
-      {userData?.subscription_tier !== 'free' && (
+      {/* Billing (if not free) - bypass for fixnocode-staging.myshopify.com */}
+      {userData?.subscription_tier !== 'free' && userData?.shopify_shop_domain !== 'fixnocode-staging.myshopify.com' && (
         <div className="bg-white shadow rounded-lg">
           <div className="px-6 py-5 border-b border-gray-200">
             <div className="flex items-center">

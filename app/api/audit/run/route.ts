@@ -23,8 +23,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'User not found or not authenticated' }, { status: 404 })
     }
 
-    // Check subscription limits (for free tier)
-    if (user.subscription_tier === 'free') {
+    // Check subscription limits (for free tier) - bypass for fixnocode-staging.myshopify.com
+    if (user.subscription_tier === 'free' && shop_domain !== 'fixnocode-staging.myshopify.com') {
       const { data: recentAudits } = await supabaseAdmin
         .from('audits')
         .select('id')
