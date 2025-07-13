@@ -19,11 +19,8 @@ export default function Navigation() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <div className="flex items-center">
-            <Link href="/" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">SD</span>
-              </div>
-              <span className="text-xl font-bold text-gray-900">Store Performance Doctor</span>
+            <Link href="/" className="flex items-center">
+              <img src="/logo.svg" alt="Fix no code - Store Performance Doctor" className="h-12 w-auto" />
             </Link>
           </div>
 

@@ -24,13 +24,10 @@ export default function Footer() {
         </div>
         <div className="mt-8 md:order-1 md:mt-0">
           <div className="flex items-center justify-center md:justify-start">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center mr-2">
-              <span className="text-white font-bold text-sm">SD</span>
-            </div>
-            <span className="text-white font-semibold">Store Performance Doctor</span>
+            <img src="/logo.svg" alt="Fix no code - Store Performance Doctor" className="h-10 w-auto" />
           </div>
           <p className="text-center text-xs leading-5 text-gray-400 mt-2 md:text-left">
-            &copy; 2024 Store Performance Doctor. All rights reserved.
+            &copy; 2025 Fix no code - Store Performance Doctor. All rights reserved.
           </p>
         </div>
       </div>

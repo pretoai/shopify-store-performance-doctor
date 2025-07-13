@@ -5,19 +5,22 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Store Performance Doctor - Find Hidden Revenue in Your Shopify Store',
+  title: 'Fix no code - Store Performance Doctor - Find Hidden Revenue in Your Shopify Store',
   description: 'AI-powered Shopify store audits that find $500-2000 in lost monthly revenue. Get actionable insights in plain English with one-click fixes.',
   keywords: 'Shopify audit, store optimization, conversion rate, SEO, performance, mobile optimization',
+  icons: {
+    icon: '/icon.svg',
+  },
   openGraph: {
-    title: 'Store Performance Doctor - Find Hidden Revenue',
+    title: 'Fix no code - Store Performance Doctor - Find Hidden Revenue',
     description: 'AI-powered Shopify store audits that find $500-2000 in lost monthly revenue',
     url: 'https://fixnocode.com',
-    siteName: 'Store Performance Doctor',
+    siteName: 'Fix no code - Store Performance Doctor',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Store Performance Doctor - Find Hidden Revenue',
+    title: 'Fix no code - Store Performance Doctor - Find Hidden Revenue',
     description: 'AI-powered Shopify store audits that find $500-2000 in lost monthly revenue',
   },
 }

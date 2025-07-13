@@ -2,7 +2,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, usePathname } from 'next/navigation'
 import {
   ChartBarIcon,
   DocumentTextIcon,
@@ -29,6 +29,7 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
   const searchParams = useSearchParams()
+  const pathname = usePathname()
   const shop = searchParams.get('shop')
 
   useEffect(() => {
@@ -56,6 +57,13 @@ export default function DashboardLayout({
     window.location.reload()
   }
 
+  const isActive = (href: string) => {
+    if (href === '/dashboard') {
+      return pathname === '/dashboard'
+    }
+    return pathname.startsWith(href)
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Mobile sidebar */}
@@ -79,17 +87,26 @@ export default function DashboardLayout({
                 <ul role="list" className="flex flex-1 flex-col gap-y-7">
                   <li>
                     <ul role="list" className="-mx-2 space-y-1">
-                      {navigation.map((item) => (
-                        <li key={item.name}>
-                          <Link
-                            href={item.href}
-                            className="group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold text-gray-700 hover:text-indigo-600 hover:bg-gray-50"
-                          >
-                            <item.icon className="h-6 w-6 shrink-0" />
-                            {item.name}
-                          </Link>
-                        </li>
-                      ))}
+                      {navigation.map((item) => {
+                        const active = isActive(item.href)
+                        return (
+                          <li key={item.name}>
+                            <Link
+                              href={item.href}
+                              className={`group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold ${
+                                active
+                                  ? 'bg-indigo-50 text-indigo-600'
+                                  : 'text-gray-700 hover:text-indigo-600 hover:bg-gray-50'
+                              }`}
+                            >
+                              <item.icon className={`h-6 w-6 shrink-0 ${
+                                active ? 'text-indigo-600' : ''
+                              }`} />
+                              {item.name}
+                            </Link>
+                          </li>
+                        )
+                      })}
                     </ul>
                   </li>
                 </ul>
@@ -103,26 +120,32 @@ export default function DashboardLayout({
       <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
         <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-white px-6">
           <div className="flex h-16 shrink-0 items-center">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center mr-2">
-              <span className="text-white font-bold text-sm">SD</span>
-            </div>
-            <span className="text-lg font-semibold">Store Performance Doctor</span>
+            <img src="/logo.svg" alt="Fix no code - Store Performance Doctor" className="h-10 w-auto" />
           </div>
           <nav className="flex flex-1 flex-col">
             <ul role="list" className="flex flex-1 flex-col gap-y-7">
               <li>
                 <ul role="list" className="-mx-2 space-y-1">
-                  {navigation.map((item) => (
-                    <li key={item.name}>
-                      <Link
-                        href={item.href}
-                        className="group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold text-gray-700 hover:text-indigo-600 hover:bg-gray-50"
-                      >
-                        <item.icon className="h-6 w-6 shrink-0" />
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
+                  {navigation.map((item) => {
+                    const active = isActive(item.href)
+                    return (
+                      <li key={item.name}>
+                        <Link
+                          href={item.href}
+                          className={`group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold ${
+                            active
+                              ? 'bg-indigo-50 text-indigo-600'
+                              : 'text-gray-700 hover:text-indigo-600 hover:bg-gray-50'
+                          }`}
+                        >
+                          <item.icon className={`h-6 w-6 shrink-0 ${
+                            active ? 'text-indigo-600' : ''
+                          }`} />
+                          {item.name}
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               </li>
             </ul>
