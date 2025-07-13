@@ -17,7 +17,6 @@ export default function DashboardClient() {
     if (shop) {
       fetchUserData()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop])
 
   const fetchUserData = async () => {
