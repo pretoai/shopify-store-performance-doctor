@@ -10,9 +10,10 @@ import {
 
 interface AuditHistoryProps {
   audits: any[]
+  shop: string
 }
 
-export default function AuditHistory({ audits }: AuditHistoryProps) {
+export default function AuditHistory({ audits, shop }: AuditHistoryProps) {
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -45,7 +46,7 @@ export default function AuditHistory({ audits }: AuditHistoryProps) {
           <h3 className="text-lg font-medium text-gray-900">Audit History</h3>
           {audits.length > 0 && (
             <Link
-              href="/dashboard/reports"
+              href={`/dashboard/reports?shop=${shop}`}
               className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
             >
               View All Reports →
@@ -132,7 +133,7 @@ export default function AuditHistory({ audits }: AuditHistoryProps) {
             {audits.length > 5 && (
               <div className="text-center pt-4">
                 <Link
-                  href="/dashboard/reports"
+                  href={`/dashboard/reports?shop=${shop}`}
                   className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
                 >
                   View All {audits.length} Audits

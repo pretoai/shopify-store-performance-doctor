@@ -5,11 +5,13 @@ import Overview from '@/components/dashboard/Overview'
 import HealthScore from '@/components/dashboard/HealthScore'
 import QuickWins from '@/components/dashboard/QuickWins'
 import AuditHistory from '@/components/dashboard/AuditHistory'
+import AuditModal from '@/components/dashboard/AuditModal'
 
 export default function DashboardClient() {
   const [userData, setUserData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isAuditModalOpen, setIsAuditModalOpen] = useState(false)
   const searchParams = useSearchParams()
   const shop = searchParams.get('shop')
 
@@ -34,29 +36,17 @@ export default function DashboardClient() {
     }
   }
 
-  const runNewAudit = async () => {
-    if (!shop) return
-    setLoading(true)
-    try {
-      const response = await fetch('/api/audit/run', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ shop_domain: shop }),
-      })
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Audit failed')
-      }
-      const result = await response.json()
-      await fetchUserData()
-      alert(`Audit completed! Health Score: ${result.health_score}/100, Issues Found: ${result.issues_found}`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Audit failed')
-    } finally {
-      setLoading(false)
-    }
+  const handleAuditComplete = async (results: any) => {
+    await fetchUserData()
+    alert(`Audit completed! Health Score: ${results.health_score}/100, Issues Found: ${results.issues_found}`)
+  }
+
+  const openAuditModal = () => {
+    setIsAuditModalOpen(true)
+  }
+
+  const closeAuditModal = () => {
+    setIsAuditModalOpen(false)
   }
 
   if (loading && !userData) {
@@ -105,15 +95,22 @@ export default function DashboardClient() {
             Run your first audit to discover hidden revenue opportunities.
           </p>
           <button
-            onClick={runNewAudit}
-            disabled={loading}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+            onClick={openAuditModal}
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
           >
-            {loading ? 'Running Audit...' : 'Run First Audit'}
+            Run First Audit
           </button>
         </div>
       )}
-      <AuditHistory audits={userData.audits} />
+      <AuditHistory audits={userData.audits} shop={shop || ''} />
+      
+      {/* Audit Modal */}
+      <AuditModal
+        isOpen={isAuditModalOpen}
+        onClose={closeAuditModal}
+        onAuditComplete={handleAuditComplete}
+        shopDomain={shop || ''}
+      />
     </div>
   )
 } 

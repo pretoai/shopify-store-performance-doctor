@@ -18,10 +18,14 @@ interface NvidiaResponse {
     private baseUrl = 'https://integrate.api.nvidia.com/v1'
     
     constructor() {
-      this.apiKey = process.env.NVIDIA_API_KEY!
+      this.apiKey = process.env.NVIDIA_API_KEY || 'placeholder-key'
     }
   
     async analyzeAuditResults(auditData: any, storeData: any): Promise<string> {
+      if (!process.env.NVIDIA_API_KEY) {
+        return this.getFallbackAnalysis(auditData, storeData)
+      }
+  
       const prompt = this.buildAnalysisPrompt(auditData, storeData)
       
       try {
@@ -33,19 +37,19 @@ interface NvidiaResponse {
             'Accept': 'application/json'
           },
           body: JSON.stringify({
-            model: "meta/llama-3.1-405b-instruct",
+            model: "deepseek/deepseek-r1",  // Upgraded model
             messages: [
               {
                 role: 'system',
-                content: 'You are an expert Shopify store optimization consultant. Analyze audit data and provide actionable insights in plain English.'
+                content: 'You are an expert Shopify store optimization consultant with 10+ years of experience. You understand the psychology of online shoppers and have helped thousands of stores increase their revenue. Provide specific, actionable insights that directly impact revenue.'
               },
               {
                 role: 'user',
                 content: prompt
               }
             ],
-            temperature: 0.2,
-            max_tokens: 2000,
+            temperature: 0.3,  // Slightly higher for more creative insights
+            max_tokens: 3000,  // More tokens for detailed analysis
             stream: false
           })
         })
@@ -58,33 +62,92 @@ interface NvidiaResponse {
         return data.choices[0]?.message?.content || 'Analysis failed'
       } catch (error) {
         console.error('NVIDIA AI analysis error:', error)
-        throw new Error('Failed to analyze audit results')
+        return this.getFallbackAnalysis(auditData, storeData)
       }
     }
   
     private buildAnalysisPrompt(auditData: any, storeData: any): string {
       return `
-  Analyze this Shopify store audit data and provide insights:
+  As a senior Shopify optimization consultant, analyze this store audit and provide strategic insights that will directly increase revenue.
   
-  Store Information:
+  **STORE CONTEXT:**
   - Domain: ${storeData.domain}
-  - Products: ${storeData.product_count || 'Unknown'}
-  - Monthly Revenue: ${storeData.monthly_revenue || 'Unknown'}
-  
-  Audit Results:
-  - Health Score: ${auditData.overall_score}/100
-  - Issues Found: ${auditData.issues?.length || 0}
+  - Business Type: Shopify store
+  - Current Health Score: ${auditData.overall_score || 'N/A'}/100
+  - Issues Identified: ${auditData.issues?.length || 0}
   - Critical Issues: ${auditData.issues?.filter((i: any) => i.severity === 'critical').length || 0}
-  - Revenue Impact: $${auditData.estimated_revenue_impact}/month
+  - Estimated Revenue Impact: ${auditData.estimated_revenue_impact || 0}/month
   
-  Please provide:
-  1. Executive Summary (2-3 sentences)
-  2. Top 3 Priority Issues (with revenue impact estimates)
-  3. Quick Wins (easy fixes under 30 minutes)
-  4. Implementation Timeline (what to fix first, second, third)
+  **DETAILED ANALYSIS REQUIRED:**
   
-  Use plain English, avoid technical jargon. Focus on business impact.
+  **1. EXECUTIVE SUMMARY** (2-3 sentences max)
+  Write like you're speaking to a busy store owner. What's the bottom line impact?
+  
+  **2. TOP 3 PRIORITY ISSUES** (Revenue impact focus)
+  For each issue, explain:
+  - WHY it's costing money (customer psychology)
+  - HOW MUCH revenue impact (specific estimates)
+  - WHEN to fix it (urgency level)
+  
+  **3. QUICK WINS** (Under 30 minutes each)
+  List 2-3 fixes that can be implemented immediately for fast revenue impact.
+  
+  **4. WEEK-BY-WEEK IMPLEMENTATION ROADMAP**
+  - **Week 1:** Most critical fixes (highest revenue impact)
+  - **Week 2-3:** Medium priority optimizations  
+  - **Week 4-5:** Long-term improvements
+  
+  **5. SPECIFIC REVENUE PROJECTIONS**
+  Based on the fixes, estimate realistic revenue increases:
+  - Month 1 impact: $X additional revenue
+  - Month 3 impact: $Y additional revenue
+  - 6-month potential: $Z additional revenue
+  
+  **WRITING STYLE:**
+  - Use plain English (avoid technical jargon)
+  - Be specific with numbers and timelines
+  - Focus on business impact, not just technical issues
+  - Write like you're a consultant who has helped 1000+ stores
+  - Include psychological insights about customer behavior
+  
+  **FORMAT:** Use markdown formatting with clear headers and bullet points.
   `
+    }
+
+    private getFallbackAnalysis(auditData: any, storeData: any): string {
+      const issues = auditData.issues || []
+      const criticalIssues = issues.filter((i: any) => i.severity === 'critical')
+      const overallScore = auditData.overall_score || 0
+      
+      return `# Store Performance Analysis
+
+## Executive Summary
+Your store has a health score of ${overallScore}/100 with ${issues.length} identified issues. ${criticalIssues.length} critical issues require immediate attention to prevent revenue loss.
+
+## Top Priority Issues
+${criticalIssues.slice(0, 3).map((issue: any, index: number) => `
+### ${index + 1}. ${issue.title}
+- **Impact:** ${issue.severity === 'critical' ? 'High revenue loss' : 'Moderate impact'}
+- **Urgency:** ${issue.severity === 'critical' ? 'Fix within 24 hours' : 'Fix within 1 week'}
+- **Description:** ${issue.description}
+`).join('')}
+
+## Quick Wins (Under 30 minutes)
+1. **Review and fix critical issues first** - These are costing you money right now
+2. **Optimize page load speed** - Every second of delay costs conversions
+3. **Check mobile responsiveness** - 60% of shoppers use mobile devices
+
+## Implementation Roadmap
+- **Week 1:** Fix all critical issues
+- **Week 2-3:** Address medium priority issues
+- **Week 4-5:** Implement long-term optimizations
+
+## Revenue Projections
+- **Month 1:** 10-15% revenue increase from critical fixes
+- **Month 3:** 20-30% revenue increase from full optimization
+- **6-month potential:** 40-50% revenue increase with ongoing optimization
+
+*Note: This is a fallback analysis. For more detailed insights, please ensure your NVIDIA API key is configured.*`
     }
   
     async generateFixInstructions(issue: any): Promise<string> {

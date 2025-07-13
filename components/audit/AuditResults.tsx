@@ -2,6 +2,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import RevenueBreakdown from './RevenueBreakdown'
 import { 
   CheckCircleIcon, 
   ExclamationTriangleIcon,
@@ -157,6 +158,9 @@ export default function AuditResults({ results, onRunAnother }: AuditResultsProp
           </div>
         </div>
       </div>
+
+      {/* Revenue Breakdown */}
+      <RevenueBreakdown issues={results.issues} totalRevenue={results.revenue_impact} />
 
       {/* Issues List */}
       <div className="bg-white rounded-2xl shadow-xl p-8">

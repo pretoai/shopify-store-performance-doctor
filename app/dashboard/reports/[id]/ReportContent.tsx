@@ -11,6 +11,7 @@ import {
   CodeBracketIcon,
   CheckCircleIcon
 } from '@heroicons/react/24/outline'
+import RevenueBreakdown from '@/components/audit/RevenueBreakdown'
 
 interface ReportContentProps {
   id: string
@@ -36,6 +37,18 @@ function parseAIAnalysis(analysis: string) {
     quickWins: extractBullets(quickWinsMatch ? quickWinsMatch[1] : ''),
     timeline: extractBullets(timelineMatch ? timelineMatch[1] : ''),
   };
+}
+
+// Helper to render markdown-style **bold** as <strong>
+function renderWithBold(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    const match = part.match(/^\*\*([^*]+)\*\*$/);
+    if (match) {
+      return <strong key={idx}>{match[1]}</strong>;
+    }
+    return <span key={idx}>{part}</span>;
+  });
 }
 
 export default function ReportContent({ id }: ReportContentProps) {
@@ -373,7 +386,7 @@ export default function ReportContent({ id }: ReportContentProps) {
                 <ol className="list-decimal ml-6 space-y-2">
                   {topIssues.map((issue, idx) => (
                     <li key={idx} className="bg-white rounded p-3 shadow-sm border border-yellow-100">
-                      <span className="text-gray-800">{issue}</span>
+                      <span className="text-gray-800">{renderWithBold(issue)}</span>
                     </li>
                   ))}
                 </ol>
@@ -390,7 +403,7 @@ export default function ReportContent({ id }: ReportContentProps) {
                   {quickWins.map((win, idx) => (
                     <li key={idx} className="flex items-center">
                       <input type="checkbox" className="mr-2" disabled />
-                      <span className="text-gray-800">{win}</span>
+                      <span className="text-gray-800">{renderWithBold(win)}</span>
                     </li>
                   ))}
                 </ul>
@@ -405,7 +418,7 @@ export default function ReportContent({ id }: ReportContentProps) {
                 </div>
                 <ol className="list-decimal ml-6 space-y-1">
                   {timeline.map((step, idx) => (
-                    <li key={idx} className="text-gray-800">{step}</li>
+                    <li key={idx} className="text-gray-800">{renderWithBold(step)}</li>
                   ))}
                 </ol>
               </div>
@@ -418,6 +431,9 @@ export default function ReportContent({ id }: ReportContentProps) {
           </div>
         );
       })()}
+
+      {/* Revenue Breakdown */}
+      <RevenueBreakdown issues={issues} totalRevenue={summary.revenue_impact} />
     </div>
   )
 } 

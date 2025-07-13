@@ -22,7 +22,9 @@ export async function GET(request: NextRequest) {
           issues_found,
           revenue_impact_estimate,
           created_at,
-          status
+          status,
+          ai_analysis,
+          audit_data
         )
       `)
       .eq('shopify_shop_domain', shop)
